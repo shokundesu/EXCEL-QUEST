@@ -1,487 +1,575 @@
 
-import { useState, useEffect } from 'react'
-import './App.css'
+/* =================================
+   EXCEL QUEST - Fantasy RPG Design
+================================= */
 
-type Screen = 'home' | 'map' | 'quests' | 'quiz' | 'result'
+/* ===== 基本設定 ===== */
 
-type Quest = {
-  id: number
-  title: string
-  functionName: string
-  description: string
-  question: string
-  difficulty: string
-  answer: string
-  firstClearXp: number
-  repeatClearXp: number
+* {
+  box-sizing: border-box;
 }
 
-
-const quests: Quest[] = [
-  {
-    id: 1,
-    title: '合計を求めよ！',
-    functionName: 'SUM',
-    description: 'SUM関数を使って数値の合計を計算しよう。',
-    question: '売上の合計を求めてください。',
-    difficulty: '初級',
-    answer: '=SUM(B2:B4)',
-    firstClearXp: 100,
-    repeatClearXp: 30,
-  },
-  {
-    id: 2,
-    title: '平均を求めよ！',
-    functionName: 'AVERAGE',
-    description: 'AVERAGE関数で平均を計算しよう。',
-    question: '売上の平均を求めてください。',
-    difficulty: '初級',
-    answer: '=AVERAGE(B2:B4)',
-    firstClearXp: 100,
-    repeatClearXp: 30,
-  },
-  {
-    id: 3,
-    title: '最大値を探せ！',
-    functionName: 'MAX',
-    description: 'MAX関数で最大値を見つけよう。',
-    question: '売上の最大値を求めてください。',
-    difficulty: '初級',
-    answer: '=MAX(B2:B4)',
-    firstClearXp: 100,
-    repeatClearXp: 30,
-  },
-  {
-    id: 4,
-    title: '最小値を探せ！',
-    functionName: 'MIN',
-    description: 'MIN関数で最小値を見つけよう。',
-    question: '売上の最小値を求めてください。',
-    difficulty: '初級',
-    answer: '=MIN(B2:B4)',
-    firstClearXp: 100,
-    repeatClearXp: 30,
-  },
-  {
-    id: 5,
-    title: '数値を数えよ！',
-    functionName: 'COUNT',
-    description: 'COUNT関数で数値の個数を数えよう。',
-    question: '売上が入力されたセルの個数を求めてください。',
-    difficulty: '初級',
-    answer: '=COUNT(B2:B4)',
-    firstClearXp: 100,
-    repeatClearXp: 30,
-  },
-  {
-    id: 6,
-    title: '条件で判断せよ！',
-    functionName: 'IF',
-    description: 'IF関数で条件に応じた結果を表示しよう。',
-    question: 'B2が100以上なら達成と表示してください。',
-    difficulty: '初級',
-    answer: '=IF(B2>=100,"達成","未達成")',
-    firstClearXp: 100,
-    repeatClearXp: 30,
-  },
-  {
-    id: 7,
-    title: '条件に合う数を数えよ！',
-    functionName: 'COUNTIF',
-    description: 'COUNTIF関数で条件に合う個数を数えよう。',
-    question: '150より大きい売上の個数を求めてください。',
-    difficulty: '初級',
-    answer: '=COUNTIF(B2:B4,">150")',
-    firstClearXp: 100,
-    repeatClearXp: 30,
-  },
-]
-
-
-function App() {
-  const [screen, setScreen] = useState<Screen>('home')
-  const [answer, setAnswer] = useState('')
-const [selectedCell, setSelectedCell] = useState('A1')
-const [cellValues, setCellValues] = useState<Record<string, string>>({})
-const [, setResultCell] = useState('B5')
-const [cellFormulas, setCellFormulas] = useState<Record<string, string>>({})
-const [, setIsCorrect] = useState(false)
-  const [xp, setXp] = useState(() => {
-  const savedXp = localStorage.getItem('excel-quest-xp')
-  return savedXp ? Number(savedXp) : 0
-})
-const [startTime, setStartTime] = useState<number | null>(null)
-const [elapsedSeconds, setElapsedSeconds] = useState(0)
-const [earnedXp, setEarnedXp] = useState(0)
-
-const [currentQuestId, setCurrentQuestId] = useState<number | null>(null)
-
-const [clearedQuests, setClearedQuests] = useState<number[]>(() => {
-  const saved = localStorage.getItem('excel-quest-cleared')
-
-  if (!saved) return []
-
-  // 以前のバージョンの保存データに対応
-  if (saved === 'true') return [1]
-
-  try {
-    const parsed = JSON.parse(saved)
-    return Array.isArray(parsed)
-      ? parsed.filter((id: unknown) => typeof id === 'number')
-      : []
-  } catch {
-    return []
-  }
-})
-  const [message, setMessage] = useState('')
-
-
-useEffect(() => {
-  localStorage.setItem(
-    'excel-quest-cleared',
-    JSON.stringify(clearedQuests)
-  )
-}, [clearedQuests])
-
-useEffect(() => {
-  localStorage.setItem('excel-quest-xp', String(xp))
-}, [xp])
-
-  const level = Math.floor(xp / 100) + 1
-  const currentQuest = quests.find(
-  (quest) => quest.id === currentQuestId
-)
-
-  
-const startQuest = (questId: number) => {
-  setCurrentQuestId(questId)
-  setAnswer('')
-  setMessage('')
-  setIsCorrect(false)
-  setElapsedSeconds(0)
-  setStartTime(Date.now())
-  setCellValues({})
-  setCellFormulas({})
-  setScreen('quiz')
+:root {
+  --bg: #0d1728;
+  --panel: #17243a;
+  --card: #22344c;
+  --card-hover: #2c4561;
+  --gold: #f3c969;
+  --gold-dark: #c99b3c;
+  --text: #f4f0e6;
+  --subtext: #b8c5d4;
+  --border: #526782;
 }
 
- 
-  
-const checkAnswer = () => {
-  const normalized = answer.replace(/\s/g, '').toUpperCase()
+body {
+  margin: 0;
+  min-width: 320px;
+  background:
+    radial-gradient(ellipse at top, #1d3049 0%, #0d1728 65%);
+  color: var(--text);
+  font-family:
+    "Yu Gothic",
+    "Meiryo",
+    sans-serif;
+  line-height: 1.7;
+}
 
-  const currentQuest = quests.find(
-    (quest) => quest.id === currentQuestId
-  )
+button,
+input {
+  font: inherit;
+}
 
-  if (!currentQuest) {
-    setMessage('クエスト情報が見つかりません。')
-    return
+button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.app {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ===== ヘッダー ===== */
+
+.header {
+  min-height: 76px;
+  padding: 12px 6%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  background: rgba(13, 23, 40, 0.95);
+  border-bottom: 1px solid rgba(243, 201, 105, 0.35);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+}
+
+.logo {
+  color: var(--gold);
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  white-space: nowrap;
+}
+
+.header nav {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+}
+
+.header nav a {
+  color: var(--subtext);
+  text-decoration: none;
+  font-size: 14px;
+  transition: 0.2s;
+}
+
+.header nav a:hover {
+  color: var(--gold);
+}
+
+.level {
+  padding: 7px 16px;
+  color: var(--gold);
+  background: #26374e;
+  border: 1px solid var(--gold-dark);
+  border-radius: 30px;
+  font-size: 14px;
+  font-weight: bold;
+  white-space: nowrap;
+}
+
+/* ===== メインエリア ===== */
+
+main {
+  width: 100%;
+  flex: 1;
+  padding: 35px 16px 60px;
+}
+
+/* ===== ホーム画面 ===== */
+
+.hero {
+  width: min(1000px, 94%);
+  margin: 35px auto 30px;
+  padding: 75px 25px;
+  text-align: center;
+  background:
+    linear-gradient(
+      135deg,
+      rgba(38, 60, 80, 0.96),
+      rgba(19, 34, 54, 0.98)
+    );
+  border: 1px solid rgba(243, 201, 105, 0.5);
+  border-radius: 20px;
+  box-shadow: 0 15px 40px rgba(0, 0, 0, 0.3);
+}
+
+.subtitle {
+  color: var(--gold);
+  font-size: 12px;
+  font-weight: bold;
+  letter-spacing: 4px;
+}
+
+.hero h1 {
+  margin: 22px 0;
+  color: #ffe5a0;
+  font-size: clamp(26px, 4vw, 42px);
+  line-height: 1.5;
+}
+
+.description {
+  margin: 15px auto 30px;
+  color: var(--subtext);
+  font-size: 15px;
+}
+
+/* ===== ステータス ===== */
+
+.status {
+  width: min(900px, 94%);
+  margin: 30px auto;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+
+.status > div {
+  padding: 24px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2);
+}
+
+.status span {
+  color: var(--subtext);
+  font-size: 13px;
+}
+
+.status strong {
+  color: var(--gold);
+  font-size: 23px;
+}
+
+/* ===== 共通パネル ===== */
+
+.game-panel {
+  width: min(760px, 94%);
+  margin: 20px auto;
+  padding: 35px;
+  background: rgba(23, 36, 58, 0.97);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  color: var(--text);
+  box-shadow: 0 12px 35px rgba(0, 0, 0, 0.3);
+}
+
+.game-panel h1 {
+  margin: 12px 0 20px;
+  color: var(--gold);
+  font-size: 30px;
+  line-height: 1.5;
+}
+
+.game-panel > p {
+  line-height: 1.8;
+}
+
+.section-label {
+  color: var(--gold);
+  font-size: 12px;
+  font-weight: bold;
+  letter-spacing: 2px;
+}
+
+/* ===== エリア選択 ===== */
+
+.area-button {
+  width: 100%;
+  margin-top: 25px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: linear-gradient(135deg, #304964, #20334b);
+  border: 1px solid var(--gold-dark);
+  border-radius: 12px;
+  color: #ffe5a0;
+  font-size: 21px;
+  font-weight: bold;
+  text-align: left;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.area-button:hover {
+  background: linear-gradient(135deg, #3c5b78, #2b425e);
+  transform: translateY(-3px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+}
+
+.area-button span {
+  color: var(--subtext);
+  font-size: 13px;
+  font-weight: normal;
+}
+
+/* ===== クエストカード ===== */
+
+.quest-card {
+  margin: 22px 0;
+  padding: 24px;
+  background: linear-gradient(135deg, #263b55, #1e3048);
+  border: 1px solid #526782;
+  border-radius: 12px;
+  transition: 0.2s;
+}
+
+.quest-card:hover {
+  border-color: var(--gold-dark);
+  transform: translateY(-2px);
+}
+
+.quest-card > p:first-child {
+  color: var(--gold);
+  font-size: 12px;
+  font-weight: bold;
+  letter-spacing: 2px;
+}
+
+.quest-card h2 {
+  margin: 12px 0;
+  color: #f4d58b;
+  font-size: 21px;
+}
+
+.quest-card p {
+  color: var(--subtext);
+  font-size: 14px;
+}
+
+.quest-card strong {
+  display: block;
+  margin: 18px 0;
+  color: var(--gold);
+}
+
+/* ===== ゴールドボタン ===== */
+
+.start-button {
+  display: inline-block;
+  margin: 12px 0;
+  padding: 13px 28px;
+  background: linear-gradient(135deg, #f3d17e, #d9a83f);
+  border: 1px solid #f8df9c;
+  border-radius: 8px;
+  color: #17243a;
+  font-size: 15px;
+  font-weight: bold;
+  cursor: pointer;
+  box-shadow: 0 4px 0 #98702a;
+  transition: all 0.2s ease;
+}
+
+.start-button:hover {
+  background: linear-gradient(135deg, #ffe5a0, #edbd54);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 0 #98702a;
+}
+
+.start-button:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 #98702a;
+}
+
+.start-button:focus-visible,
+.back-button:focus-visible,
+.area-button:focus-visible {
+  outline: 3px solid #fff0bd;
+  outline-offset: 4px;
+}
+
+/* ===== 戻るボタン ===== */
+
+.back-button {
+  display: block;
+  margin-top: 25px;
+  padding: 12px 20px;
+  background: transparent;
+  border: 1px solid #c4a45e;
+  border-radius: 8px;
+  color: var(--gold);
+  font-size: 14px;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.back-button:hover {
+  background: #263c50;
+  border-color: var(--gold);
+}
+
+/* ===== Excel風の表 ===== */
+
+.excel-table {
+  width: 100%;
+  margin: 25px 0;
+  border-collapse: collapse;
+  background: #ffffff;
+  color: #263447;
+  text-align: center;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.excel-table th {
+  background: #dce6e2;
+  font-weight: bold;
+}
+
+.excel-table th,
+.excel-table td {
+  padding: 13px;
+  border: 1px solid #aebbb5;
+}
+
+.excel-table td {
+  cursor: cell;
+  transition: background 0.15s;
+}
+
+.excel-table td:hover {
+  background: #e8f0fe;
+}
+
+.selected-cell {
+  outline: 2px solid #d99d16;
+  outline-offset: -2px;
+  background-color: #fef3c7 !important;
+  color: #1f2937;
+}
+
+/* ===== 数式バー・セル番地 ===== */
+
+.cell-address {
+  display: inline-block;
+  min-width: 65px;
+  margin-bottom: 8px;
+  padding: 6px 12px;
+  background: #ffffff;
+  color: #1f2937;
+  border: 1px solid #9ca3af;
+  border-radius: 4px;
+  font-size: 14px;
+  font-weight: bold;
+  text-align: center;
+}
+
+/* ===== 入力欄 ===== */
+
+.answer-input {
+  display: block;
+  width: 100%;
+  margin: 15px 0;
+  padding: 14px;
+  background: #f8fafc;
+  border: 2px solid #b8c5d0;
+  border-radius: 8px;
+  color: #17243a;
+  font-size: 16px;
+  transition: 0.2s;
+}
+
+.answer-input:focus {
+  outline: none;
+  border-color: var(--gold-dark);
+  box-shadow: 0 0 0 3px rgba(243, 201, 105, 0.2);
+}
+
+.answer-input::placeholder {
+  color: #8995a3;
+}
+
+/* ===== 回答結果 ===== */
+
+.feedback {
+  margin: 18px 0;
+  padding: 14px;
+  background: #30445a;
+  border-left: 4px solid var(--gold);
+  border-radius: 5px;
+  color: #ffe5a0;
+}
+
+/* ===== 報酬・クリア画面 ===== */
+
+.reward {
+  margin: 30px auto;
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  background: linear-gradient(135deg, #30445a, #26374e);
+  border: 1px solid var(--gold-dark);
+  border-radius: 14px;
+  text-align: center;
+}
+
+.reward span {
+  color: var(--subtext);
+}
+
+.reward strong {
+  color: var(--gold);
+  font-size: 36px;
+}
+
+.result-panel {
+  text-align: center;
+}
+
+.result-panel h1 {
+  color: #ffe5a0;
+}
+
+/* ===== フッター ===== */
+
+footer {
+  padding: 22px;
+  background: rgba(13, 23, 40, 0.9);
+  border-top: 1px solid rgba(243, 201, 105, 0.2);
+  color: #8291a5;
+  font-size: 12px;
+  text-align: center;
+  letter-spacing: 1px;
+}
+
+/* ===== スマートフォン対応 ===== */
+
+@media (max-width: 600px) {
+  .header {
+    padding: 12px 4%;
+    gap: 10px;
+    flex-wrap: wrap;
   }
 
-  if (normalized === currentQuest.answer) {
-    setIsCorrect(true)
-    setMessage('正解！よくできました！')
+  .logo {
+    font-size: 17px;
+  }
 
-    const endTime = Date.now()
-    const seconds = Math.floor(
-      (endTime - (startTime ?? endTime)) / 1000
-    )
-    setElapsedSeconds(seconds)
+  .header nav {
+    gap: 12px;
+  }
 
-    const alreadyCleared = clearedQuests.includes(currentQuest.id)
+  .header nav a {
+    font-size: 12px;
+  }
 
-    const reward = alreadyCleared
-      ? currentQuest.repeatClearXp
-      : currentQuest.firstClearXp
+  .level {
+    padding: 5px 10px;
+    font-size: 12px;
+  }
 
-    setEarnedXp(reward)
-    setXp((current) => current + reward)
+  main {
+    padding: 20px 8px 40px;
+  }
 
-    if (!alreadyCleared) {
-      setClearedQuests((current) => [
-        ...current,
-        currentQuest.id,
-      ])
-    }
+  .hero {
+    width: 96%;
+    margin: 15px auto 20px;
+    padding: 45px 18px;
+  }
 
-    setScreen('result')
-  } else {
-    setMessage('残念！もう一度考えてみよう。')
+  .hero h1 {
+    font-size: 25px;
+  }
+
+  .description {
+    font-size: 13px;
+  }
+
+  .status {
+    width: 96%;
+    gap: 8px;
+  }
+
+  .status > div {
+    padding: 16px 5px;
+  }
+
+  .status span {
+    font-size: 11px;
+  }
+
+  .status strong {
+    font-size: 16px;
+  }
+
+  .game-panel {
+    width: 96%;
+    padding: 20px;
+  }
+
+  .game-panel h1 {
+    font-size: 24px;
+  }
+
+  .quest-card {
+    padding: 18px;
+  }
+
+  .quest-card h2 {
+    font-size: 19px;
+  }
+
+  .excel-table th,
+  .excel-table td {
+    padding: 10px 5px;
+    font-size: 13px;
+  }
+
+  .start-button {
+    padding: 12px 20px;
   }
 }
 
-
-
-  const goHome = () => {
-    setScreen('home')
+@media (max-width: 380px) {
+  .header nav {
+    gap: 8px;
   }
 
-  return (
-    <div className="app">
-      <header className="header">
-        <div className="logo">⚔️ EXCEL QUEST</div>
-
-        <nav>
-          <a href="#home" onClick={(e) => { e.preventDefault(); goHome() }}>ホーム</a>
-          <a href="#map" onClick={(e) => { e.preventDefault(); setScreen('map') }}>冒険マップ</a>
-        </nav>
-
-        <div className="level">LV.{level}</div>
-      </header>
-
-      <main>
-        {screen === 'home' && (
-          <>
-            <section className="hero">
-              <p className="subtitle">YOUR EXCEL ADVENTURE BEGINS</p>
-              <h1>Excelの世界を、冒険しよう。</h1>
-              <p className="description">
-                クエストに挑戦しながら、実践的なExcelスキルを身につけよう。
-              </p>
-              <button className="start-button" onClick={() => setScreen('map')}>
-                冒険をはじめる →
-              </button>
-            </section>
-
-            <section className="status">
-              <div>
-                <span>現在のレベル</span>
-                <strong>レベル {level}</strong>
-              </div>
-              <div>
-                <span>獲得経験値</span>
-                <strong>{xp} XP</strong>
-              </div>
-              <div>
-                <span>クリアしたクエスト</span>
-               <strong>{clearedQuests.length} QUEST</strong>
-              </div>
-            </section>
-          </>
-        )}
-
-        {screen === 'map' && (
-          <section className="game-panel">
-            <p className="section-label">ADVENTURE MAP</p>
-            <h1>冒険の世界</h1>
-            <p>挑戦するエリアを選択してください。</p>
-
-            <button className="area-button" onClick={() => setScreen('quests')}>
-              🌲 計算の森
-              <span>クエストに挑戦する →</span>
-            </button>
-
-            <button className="back-button" onClick={goHome}>
-              ← ホームに戻る
-            </button>
-          </section>
-        )}
-
- 
-{screen === 'quests' && (
-  <section className="game-panel">
-    <p className="section-label">AREA 01</p>
-    <h1>🌲 計算の森</h1>
-    <p>Excelの基本的な計算関数を習得しよう。</p>
-
-    {quests.map((quest) => (
-      <div className="quest-card" key={quest.id}>
-        <p>QUEST {String(quest.id).padStart(2, '0')}</p>
-        <h2>{quest.title}</h2>
-        <p>{quest.description}</p>
-        <p>使用関数：{quest.functionName}</p>
-        <p>難易度：{quest.difficulty}</p>
-
-        <strong>
-          報酬：{
-            clearedQuests.includes(quest.id)
-              ? quest.repeatClearXp
-              : quest.firstClearXp
-          } XP
-        </strong>
-
-        <button
-          className="start-button"
-          onClick={() => startQuest(quest.id)}
-        >
-          挑戦する →
-        </button>
-
-        {clearedQuests.includes(quest.id) && (
-          <p>✓ クリア済み</p>
-        )}
-      </div>
-    ))}
-
-    <button className="back-button" onClick={() => setScreen('map')}>
-      ← 冒険マップに戻る
-    </button>
-  </section>
-)}
-
-
-                {screen === 'quiz' && (
-          <section className="game-panel">
-            <p className="section-label">
-              QUEST {String(currentQuest?.id ?? 0).padStart(2, '0')} / {currentQuest?.functionName} FUNCTION
-            </p>
-
-<h1>{currentQuest?.title}</h1>
-<p>{currentQuest?.question}</p>
-
-<div className="cell-address">
-  {selectedCell}
-</div>
-
-<input
-  className="answer-input"
-  type="text"
-  value={cellFormulas[selectedCell] ?? ''}
-  readOnly
-  placeholder="数式バー"
- />
-
-<table className="excel-table">
-  <thead>
-    <tr>
-      <th></th>
-      <th>A</th>
-      <th>B</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <th>1</th>
-      <td onClick={() => setSelectedCell('A1')} className={selectedCell === 'A1' ? 'selected-cell' : ''}>商品</td>
-      <td onClick={() => setSelectedCell('B1')} className={selectedCell === 'B1' ? 'selected-cell' : ''}>売上</td>
-    </tr>
-    <tr>
-      <th>2</th>
-      <td onClick={() => setSelectedCell('A2')} className={selectedCell === 'A2' ? 'selected-cell' : ''}>商品A</td>
-      <td onClick={() => setSelectedCell('B2')} className={selectedCell === 'B2' ? 'selected-cell' : ''}>120</td>
-    </tr>
-    <tr>
-      <th>3</th>
-      <td onClick={() => setSelectedCell('A3')} className={selectedCell === 'A3' ? 'selected-cell' : ''}>商品B</td>
-      <td onClick={() => setSelectedCell('B3')} className={selectedCell === 'B3' ? 'selected-cell' : ''}>180</td>
-    </tr>
-    <tr>
-      <th>4</th>
-      <td onClick={() => setSelectedCell('A4')} className={selectedCell === 'A4' ? 'selected-cell' : ''}>商品C</td>
-      <td onClick={() => setSelectedCell('B4')} className={selectedCell === 'B4' ? 'selected-cell' : ''}>200</td>
-    </tr>
-    <tr>
-      <th>5</th>
-      <td
-  onClick={() => setSelectedCell('A5')}
-  className={selectedCell === 'A5' ? 'selected-cell' : ''}
->
-  {cellValues['A5'] ?? ''}
-</td>
-          <td
-       onClick={() => setSelectedCell('B5')}
-       className={selectedCell === 'B5' ? 'selected-cell' : ''}
-     >
-       {cellValues['B5'] ?? ''}
-     </td>
-    </tr>
-  </tbody>
-</table>
-
-            <p>売上の合計を求めるExcelの数式を入力してください。</p>
-
-            <input
-  className="answer-input"
-  type="text"
-  value={answer}
-  onChange={(e) => setAnswer(e.target.value)}
-  
-onKeyDown={(e) => {
-  if (e.key === 'Enter') {
-    const formula = answer.trim().toUpperCase()
-    let result = ''
-
-    if (formula === '=SUM(B2:B4)') {
-      result = '500'
-    } else if (formula === '=AVERAGE(B2:B4)') {
-      result = '166.67'
-    } else if (formula === '=MAX(B2:B4)') {
-      result = '200'
-    } else if (formula === '=MIN(B2:B4)') {
-      result = '120'
-      } else if (formula === '=COUNT(B2:B4)') {
-  result = '3'
-  } else if (formula === '=IF(B2>=100,"達成","未達成")') {
-  result = '達成'
-  } else if (formula === '=COUNTIF(B2:B4,">150")') {
-  result = '2'
-    } else {
-      result = '数式を確認してね'
-    }
-
-    if (result !== '数式を確認してね') {
-      setCellFormulas((current) => ({
-        ...current,
-        [selectedCell]: answer.trim(),
-      }))
-    }
-
-    setCellValues((current) => ({
-      ...current,
-      [selectedCell]: result,
-    }))
-
-    setResultCell(selectedCell)
+  .logo {
+    font-size: 15px;
   }
-}}
 
-  placeholder="例：=SUM(B2:B4)"
-/>
-
-            <button className="start-button" onClick={checkAnswer}>
-              回答する
-            </button>
-
-            {message && <p className="feedback">{message}</p>}
-
-            <button className="back-button" onClick={() => setScreen('quests')}>
-              ← クエスト一覧に戻る
-            </button>
-          </section>
-        )}
-
-        {screen === 'result' && (
-          <section className="game-panel result-panel">
-            <p className="section-label">QUEST CLEAR</p>
-            <h1>🎉 クエストクリア！</h1>
-            <p>SUM関数の問題に正解しました！</p>
-            <p>クリアタイム：{elapsedSeconds}秒</p>
-
-            <div className="reward">
-              <span>獲得経験値</span>
-              <strong>{earnedXp} XP</strong>
-            </div>
-
-            <p>現在のレベル：LV.{level}</p>
-            <p>合計経験値：{xp} XP</p>
-
-            <button className="start-button" onClick={() => setScreen('quests')}>
-              クエスト一覧へ →
-            </button>
-
-            <button className="back-button" onClick={goHome}>
-              ホームに戻る
-            </button>
-          </section>
-        )}
-      </main>
-
-      <footer>
-        EXCEL QUEST © 2026
-      </footer>
-    </div>
-  )
+  .status strong {
+    font-size: 14px;
+  }
 }
-
-export default App
